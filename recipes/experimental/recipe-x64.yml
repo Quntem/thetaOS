@@ -1,0 +1,90 @@
+---
+# yaml-language-server: $schema=https://schema.blue-build.org/recipe-v1.json
+# image will be published to ghcr.io/<user>/<name>
+name: thetaos-experimental-x64
+# description will be included in the image's metadata
+description: Quntem ThetaOS linux - x64 experimental build
+
+# the base image to build on top of (FROM) and the version tag to use
+base-image: ghcr.io/ublue-os/silverblue-main
+image-version: latest # latest is also supported if you want new updates ASAP
+
+# module configuration, executed in order
+# you can include multiple instances of the same module
+modules:
+  - type: files
+    files:
+      - source: system
+        destination: / # copies files/system/* (* means everything inside it) into your image's root folder /
+      - source: system-experimental
+        destination: / # copies files/system-experimental/* (* means everything inside it) into your image's root folder /
+
+  - type: systemd
+    system:
+      enabled:
+        - keystonedir-client.service
+
+  - type: dnf
+    repos:
+      copr:
+        - atim/starship
+    install:
+      packages:
+        - thetaos-personalization-0.0.1-1.x86_64.rpm
+        - micro
+        - fuse
+        - fuse-libs
+        - labwc
+        - starship
+        - nodejs
+        - curl
+        - plymouth-plugin-two-step
+        - screen
+        - gnome-shell-extension-dash-to-panel
+        - gnome-menus
+    remove:
+      packages:
+        # example: removing firefox (in favor of the flatpak)
+        # "firefox" is the main package, "firefox-langpacks" is a dependency
+        - firefox
+        - gnome-software
+        - nvtop
+        - htop
+        - firefox-langpacks # also remove firefox dependency (not required for all packages, this is a special case)
+        - gnome-shell-extension-background-logo
+
+  - type: gnome-extensions
+    install:
+      - 3628 # ArcMenu
+      - 2087 # Desktop Icons NG (DING)
+      - 3733 # Tiling Assistant
+
+  - type: script
+    scripts:
+      - install-branding-assets.sh
+      - install-figtree-font.sh
+      - set-plymouth-theme.sh
+      - update-desktop-assets.sh
+
+  - type: default-flatpaks@v2
+    configurations:
+      - notify: false
+        # Install once for all users, independently of the first desktop login.
+        scope: system
+        install:
+          - org.gnome.Loupe
+          - io.github.kolunmi.Bazaar
+          - org.gnome.Epiphany
+          - org.gnome.TextEditor
+          - io.github.diegopvlk.Cine
+  - type: os-release
+    properties:
+      ID: thetaOS_experimental
+      NAME: thetaOS Experimental
+      PRETTY_NAME: Quntem thetaOS Experimental
+      DEFAULT_HOSTNAME: "thetaos"
+      VERSION_ID: "20261115"
+      ID_LIKE: fedora
+      LOGO: thetaos-logo
+  - type: initramfs
+  - type: signing # this sets up the proper policy & signing files for signed images to work fully

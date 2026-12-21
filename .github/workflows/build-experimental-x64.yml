@@ -1,0 +1,29 @@
+name: bluebuild experimental x64
+on:
+  schedule:
+    - cron: "20 06 * * *" # build after the stable x64 image
+  push:
+    paths-ignore:
+      - "**.md"
+  pull_request:
+  workflow_dispatch: # allow manually triggering builds
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref || github.run_id }}
+  cancel-in-progress: true
+jobs:
+  bluebuild:
+    name: Build Experimental Image
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    steps:
+      - name: Build Experimental Image
+        uses: blue-build/github-action@v1.11
+        with:
+          recipe: recipes/experimental/recipe-x64.yml
+          cosign_private_key: ${{ secrets.SIGNING_SECRET }}
+          registry_token: ${{ github.token }}
+          pr_event_number: ${{ github.event.number }}
+          maximize_build_space: true
